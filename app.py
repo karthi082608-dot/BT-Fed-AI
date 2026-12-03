@@ -2,7 +2,7 @@
 import streamlit as st
 from PIL import Image
 import numpy as np
-
+import tensorflow as tf
 # ==========================================
 # PAGE CONFIGURATION
 # ==========================================
@@ -158,6 +158,7 @@ if page == "Home":
 
 # ==========================================
 #
+
 elif page == "MRI Analysis":
 
     st.title("🧠 MRI Brain Tumor Analysis")
@@ -184,16 +185,61 @@ elif page == "MRI Analysis":
 
         if st.button("Analyze MRI"):
 
-            st.info("MRI image uploaded successfully!")
+            try:
+                model = load_model()
 
-            st.warning(
-                "The trained Non-IID Global Model is not "
-                "connected yet. Cloud model integration "
-                "is required for actual prediction."
-            )
+                processed_image = image.resize((224, 224))
+
+                img_array = np.array(
+                    processed_image,
+                    dtype=np.float32
+                )
+
+                img_array = np.expand_dims(
+                    img_array,
+                    axis=0
+                )
+
+                predictions = model.predict(
+                    img_array,
+                    verbose=0
+                )
+
+                class_names = [
+                    "Glioma",
+                    "Meningioma",
+                    "No Tumor",
+                    "Pituitary"
+                ]
+
+                predicted_index = int(
+                    np.argmax(predictions[0])
+                )
+
+                predicted_class = class_names[predicted_index]
+
+                confidence = float(
+                    np.max(predictions[0]) * 100
+                )
+
+                st.success("MRI Analysis Completed!")
+
+                st.subheader("Prediction Result")
+
+                st.write(
+                    "Predicted Class:",
+                    predicted_class
+                )
+
+                st.metric(
+                    "Model Confidence",
+                    f"{confidence:.2f}%"
+                )
+
+            except Exception as e:
+                st.error(f"Prediction Error: {e}")
 
     else:
-
         st.info(
             "Please upload an MRI image to begin analysis."
         )
@@ -203,6 +249,7 @@ elif page == "MRI Analysis":
         "a medical diagnosis. Consult a qualified "
         "medical professional for interpretation."
     )
+
 
 # ==========================================
 # FL ARCHITECTURE PAGE
