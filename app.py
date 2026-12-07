@@ -3,6 +3,7 @@ import streamlit as st
 from PIL import Image
 import numpy as np
 import tensorflow as tf
+
 # ==========================================
 # PAGE CONFIGURATION
 # ==========================================
@@ -71,6 +72,7 @@ MODEL_PATH = "NonIID_Global_Model.keras"
 @st.cache_resource
 def load_model():
     return tf.keras.models.load_model(MODEL_PATH)
+
 
 # ==========================================
 # SIDEBAR NAVIGATION
@@ -157,7 +159,8 @@ if page == "Home":
 
 
 # ==========================================
-#
+# MRI ANALYSIS PAGE
+# ==========================================
 
 elif page == "MRI Analysis":
 
@@ -175,69 +178,90 @@ elif page == "MRI Analysis":
 
     if uploaded_file is not None:
 
-        image = Image.open(uploaded_file).convert("RGB")
+        try:
+            # Read uploaded image consistently
+            image = Image.open(uploaded_file).convert("RGB")
 
-        st.image(
-            image,
-            caption="Uploaded MRI Image",
-            width=300
-        )
+            st.image(
+                image,
+                caption="Uploaded MRI Image",
+                width=300
+            )
 
-        if st.button("Analyze MRI"):
+            if st.button("Analyze MRI"):
 
-            try:
-                model = load_model()
+                try:
+                    model = load_model()
 
-                processed_image = image.resize((224, 224))
+                    # Resize image to model input size
+                    processed_image = image.resize(
+                        (224, 224),
+                        Image.Resampling.BILINEAR
+                    )
 
-                img_array = np.array(
-                    processed_image,
-                    dtype=np.float32
-                )
+                    # Convert image into float32 array
+                    img_array = np.asarray(
+                        processed_image,
+                        dtype=np.float32
+                    )
 
-                img_array = np.expand_dims(
-                    img_array,
-                    axis=0
-                )
+                    # Add batch dimension
+                    img_array = np.expand_dims(
+                        img_array,
+                        axis=0
+                    )
 
-                predictions = model.predict(
-                    img_array,
-                    verbose=0
-                )
+                    # Predict in inference mode
+                    predictions = model(
+                        img_array,
+                        training=False
+                    ).numpy()
 
-                class_names = [
-                    "Glioma",
-                    "Meningioma",
-                    "No Tumor",
-                    "Pituitary"
-                ]
+                    # Class names in model output order
+                    class_names = [
+                        "Glioma",
+                        "Meningioma",
+                        "No Tumor",
+                        "Pituitary"
+                    ]
 
-                predicted_index = int(
-                    np.argmax(predictions[0])
-                )
+                    predicted_index = int(
+                        np.argmax(predictions[0])
+                    )
 
-                predicted_class = class_names[predicted_index]
+                    predicted_class = class_names[
+                        predicted_index
+                    ]
 
-                confidence = float(
-                    np.max(predictions[0]) * 100
-                )
+                    confidence = float(
+                        np.max(predictions[0]) * 100
+                    )
 
-                st.success("MRI Analysis Completed!")
+                    st.success(
+                        "MRI Analysis Completed!"
+                    )
 
-                st.subheader("Prediction Result")
+                    st.subheader("Prediction Result")
 
-                st.write(
-                    "Predicted Class:",
-                    predicted_class
-                )
+                    st.write(
+                        "Predicted Class:",
+                        predicted_class
+                    )
 
-                st.metric(
-                    "Model Confidence",
-                    f"{confidence:.2f}%"
-                )
+                    st.metric(
+                        "Model Confidence",
+                        f"{confidence:.2f}%"
+                    )
 
-            except Exception as e:
-                st.error(f"Prediction Error: {e}")
+                except Exception as e:
+                    st.error(
+                        f"Prediction Error: {e}"
+                    )
+
+        except Exception as e:
+            st.error(
+                f"Image Loading Error: {e}"
+            )
 
     else:
         st.info(
