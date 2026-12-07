@@ -179,7 +179,8 @@ elif page == "MRI Analysis":
     if uploaded_file is not None:
 
         try:
-            # Read uploaded image consistently
+
+            # Load uploaded MRI image
             image = Image.open(uploaded_file).convert("RGB")
 
             st.image(
@@ -191,15 +192,17 @@ elif page == "MRI Analysis":
             if st.button("Analyze MRI"):
 
                 try:
+
+                    # Load trained model
                     model = load_model()
 
-                    # Resize image to model input size
+                    # Resize image
                     processed_image = image.resize(
                         (224, 224),
                         Image.Resampling.BILINEAR
                     )
 
-                    # Convert image into float32 array
+                    # Convert image to NumPy array
                     img_array = np.asarray(
                         processed_image,
                         dtype=np.float32
@@ -211,25 +214,25 @@ elif page == "MRI Analysis":
                         axis=0
                     )
 
-                    # Predict in inference mode
-predictions = model(
-    img_array,
-    training=False
-).numpy()
+                    # Model prediction in inference mode
+                    predictions = model(
+                        img_array,
+                        training=False
+                    ).numpy()
 
-# Display raw prediction scores
-st.write(
-    "Raw Prediction Scores:",
-    predictions[0].tolist()
-)
+                    # Display raw prediction scores
+                    st.write(
+                        "Raw Prediction Scores:",
+                        predictions[0].tolist()
+                    )
 
-# Display predicted index
-st.write(
-    "Predicted Index:",
-    int(np.argmax(predictions[0]))
-)
+                    # Display predicted index
+                    st.write(
+                        "Predicted Index:",
+                        int(np.argmax(predictions[0]))
+                    )
 
-                    # Class names in model output order
+                    # Class names
                     class_names = [
                         "Glioma",
                         "Meningioma",
@@ -237,6 +240,7 @@ st.write(
                         "Pituitary"
                     ]
 
+                    # Find predicted class
                     predicted_index = int(
                         np.argmax(predictions[0])
                     )
@@ -245,10 +249,12 @@ st.write(
                         predicted_index
                     ]
 
+                    # Calculate confidence
                     confidence = float(
                         np.max(predictions[0]) * 100
                     )
 
+                    # Display result
                     st.success(
                         "MRI Analysis Completed!"
                     )
@@ -266,16 +272,19 @@ st.write(
                     )
 
                 except Exception as e:
+
                     st.error(
                         f"Prediction Error: {e}"
                     )
 
         except Exception as e:
+
             st.error(
                 f"Image Loading Error: {e}"
             )
 
     else:
+
         st.info(
             "Please upload an MRI image to begin analysis."
         )
