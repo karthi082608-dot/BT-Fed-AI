@@ -212,10 +212,22 @@ elif page == "MRI Analysis":
                     )
 
                     # Predict in inference mode
-                    predictions = model(
-                        img_array,
-                        training=False
-                    ).numpy()
+predictions = model(
+    img_array,
+    training=False
+).numpy()
+
+# Display raw prediction scores
+st.write(
+    "Raw Prediction Scores:",
+    predictions[0].tolist()
+)
+
+# Display predicted index
+st.write(
+    "Predicted Index:",
+    int(np.argmax(predictions[0]))
+)
 
                     # Class names in model output order
                     class_names = [
